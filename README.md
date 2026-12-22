@@ -1,4 +1,4 @@
-# esp32-usb-waker
+# matter-pc-waker
 
 基于 **Seeed Studio XIAO ESP32S3** + **ESP-IDF v5.5** + **`espressif/esp_matter`** + **`espressif/esp_tinyusb`** 的 **Apple Home (Matter) 远程 USB 电脑唤醒器**。
 
@@ -23,7 +23,7 @@
 ## 工程结构
 
 ```text
-esp32-usb-waker/
+matter-pc-waker/
 ├── CMakeLists.txt
 ├── partitions.csv          # 8MB Flash 自定义分区表（ota_0/ota_1 各 3MB）
 ├── sdkconfig.defaults      # TinyUSB 纯 HID + NimBLE + 原生 mDNS 配置
@@ -39,7 +39,10 @@ esp32-usb-waker/
 需安装 **ESP-IDF v5.5.x**（Windows 原生 PowerShell 可直接编译，无需 WSL2）：
 
 ```powershell
-# 加载 ESP-IDF 环境后进入工程目录
+git clone https://github.com/nekosept/matter-pc-waker.git
+cd matter-pc-waker
+
+# 加载 ESP-IDF 环境后编译烧录
 idf.py set-target esp32s3
 idf.py build
 idf.py -p COMx flash
