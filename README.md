@@ -1,14 +1,15 @@
 # matter-pc-waker
 
-基于 **Seeed Studio XIAO ESP32S3** + **ESP-IDF v5.5** + **`espressif/esp_matter`** + **`espressif/esp_tinyusb`** 的 **Apple Home (Matter) 远程 USB 电脑唤醒器**。
+基于 **Seeed Studio XIAO ESP32S3** + **ESP-IDF v5.5** + **`espressif/esp_matter`** + **`espressif/esp_tinyusb`** 的 **Apple Home (Matter) 远程 USB 电脑唤醒 & 一键睡眠控制器**。
 
-无需拆机、无需接主板 `PWR_SW` 跳线、无需在电脑上安装任何常驻软件或驱动——只需将 XIAO ESP32S3 插在电脑 USB 口上，在 iPhone「家庭」App 里点一下开关，即可通过标准 **USB Remote Wakeup** 唤醒处于 S3 睡眠状态的 Windows PC。
+无需拆机、无需接主板 `PWR_SW` 跳线、无需在电脑上安装任何常驻软件或驱动——只需将 XIAO ESP32S3 插在电脑 USB 口上，在 iPhone「家庭」App 里即可一键让电脑进入 **S3 睡眠**，或通过标准 **USB Remote Wakeup** 唤醒睡眠中的 Windows PC。
 
 ## 特性与安全设计
 
-- **标准 USB Remote Wakeup 唤醒**：以纯单接口 USB HID Boot Keyboard 枚举（配置描述符声明 `TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP`），唤醒时仅调用 `tud_remote_wakeup()` 发送 USB Resume 信号。
-- **零 BadUSB 风险**：代码从未调用任何键盘按键报告接口，绝不模拟任何打字输入。
-- **原生 Matter 接入 Apple Home**：暴露 Matter `On/Off Plug-in Unit` 端点（在家庭 App 显示为可点击开关），点击“打开”触发唤醒后约 0.5 秒自动弹回“关闭”（瞬时按钮语义）。
+- **双 Matter 开关端点（瞬时按钮语义）**：
+  - **Endpoint 1（唤醒开关）**：以 USB HID 键盘枚举（配置描述符声明 `TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP`），点击“打开”时仅调用 `tud_remote_wakeup()` 发送 USB Resume 信号唤醒睡眠中的主机，0.5 秒后自动复位为“关闭”。
+  - **Endpoint 2（睡眠开关）**：通过 USB HID **Generic Desktop (`0x01`) → System Control (`0x80`) → System Sleep (`0x82`)**（`TUD_HID_REPORT_DESC_SYSTEM_CONTROL`）发送标准系统睡眠信号，触发后 0.5 秒自动复位为“关闭”。
+- **零 BadUSB 风险**：代码仅支持协议层 Remote Wakeup 与标准 System Sleep (`0x82`)，从未调用任何键盘按键打字报告。
 - **无硬编码 Wi-Fi 密码**：走标准 Matter BLE 配网流程，由 Apple Home 安全下发 Wi-Fi 凭据。
 - **长期在线稳定性优化**：
   - 使用 ESP-IDF 原生 `espressif/mdns`（`CONFIG_USE_MINIMAL_MDNS=n`），避免极简 mDNS 在 Apple Home 下的重连丢包；
@@ -31,7 +32,7 @@ matter-pc-waker/
 └── main/
     ├── CMakeLists.txt
     ├── idf_component.yml   # espressif/esp_tinyusb + espressif/esp_matter
-    └── app_main.cpp        # USB HID Remote Wakeup + Matter On/Off 端点
+    └── app_main.cpp        # USB HID Remote Wakeup + System Sleep + Matter 双开关端点
 ```
 
 ## 编译与烧录
@@ -73,7 +74,8 @@ idf.py -p COMx flash
 2. 确认板载橙色 LED 正在双闪（若超过 15 分钟未配对，短按 `R` 键重开配对窗口）。
 3. 打开 iPhone **家庭** App → 点击右上角 **`+`** → **添加配件** → 扫描二维码或输入手动配对码 `3497-011-2332`。
 4. 提示 **“未认证的配件”** 时点击 **“仍然添加”**（自制固件使用测试 DAC，属正常现象）。
-5. 配对完成后，即可将 iPhone 切回 **5GHz Wi-Fi** 或 **5G 移动流量**远程唤醒电脑。
+5. 添加完成后，Apple Home 默认会把两个开关合并在一个配件卡片里：**点开或长按配件 → 右下角设置 → 点击「显示为单独的磁贴」**，即可拆成“唤醒电脑”与“电脑睡眠”两个独立开关。
+6. 配对完成后，即可将 iPhone 切回 **5GHz Wi-Fi** 或 **5G 移动流量**远程睡眠 / 唤醒电脑。
 
 ## 常见问题排查
 
